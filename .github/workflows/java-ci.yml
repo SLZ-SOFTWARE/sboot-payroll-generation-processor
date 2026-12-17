@@ -27,10 +27,15 @@ jobs:
       - name: Run executable test suites
         shell: bash
         run: |
-          while IFS= read -r file; do
+          mapfile -t test_files < <(grep -rl 'public static void main' src/test/java --include='*.java' | sort)
+          if [ "${#test_files[@]}" -eq 0 ]; then
+            echo "No executable test suites found" >&2
+            exit 1
+          fi
+          for file in "${test_files[@]}"; do
             class="${file#src/test/java/}"
             class="${class%.java}"
             class="${class//\//.}"
             echo "Running ${class}"
             java -cp target/classes:target/test-classes "${class}"
-          done < <(grep -rl 'public static void main' src/test/java --include='*.java' | sort)
+          done
