@@ -42,6 +42,9 @@ public record PayrollSnapshot(
         if (month < 1 || month > 12) throw new IllegalArgumentException("month must be between 1 and 12");
         if (year < 2000) throw new IllegalArgumentException("year must be valid");
         if (revision < 1) throw new IllegalArgumentException("revision must be positive");
+        if (previousSnapshotId != null && previousSnapshotId.isBlank()) {
+            throw new IllegalArgumentException("previousSnapshotId must be null or non-blank");
+        }
         if (previousSnapshotId != null && previousSnapshotId.equals(snapshotId)) {
             throw new IllegalArgumentException("snapshot cannot reference itself");
         }
