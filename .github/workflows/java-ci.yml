@@ -1,0 +1,36 @@
+name: Java 21 Domain CI
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  compile-and-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Compile production and executable tests
+        run: |
+          mkdir -p target/classes target/test-classes
+          find src/main/java -name '*.java' -print0 | xargs -0 javac --release 21 -d target/classes
+          find src/test/java -name '*.java' -print0 | xargs -0 javac --release 21 -cp target/classes -d target/test-classes
+      - name: Run executable test suites
+        shell: bash
+        run: |
+          while IFS= read -r file; do
+            class="${file#src/test/java/}"
+            class="${class%.java}"
+            class="${class//\//.}"
+            echo "Running ${class}"
+            java -cp target/classes:target/test-classes "${class}"
+          done < <(grep -rl 'public static void main' src/test/java --include='*.java' | sort)
